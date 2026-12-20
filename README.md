@@ -112,6 +112,17 @@ I don't know of other autofill tools that do these, though I can't promise nobod
 
 ## Install
 
+**The easy way (no build tools):**
+
+1. Download `ApplyPilot-v0.1.0.zip` from the [latest release](https://github.com/Shanas7/apply-pilot/releases/latest).
+2. Unzip it to a folder you'll keep, for example `Documents\ApplyPilot`. Chrome loads the extension from that folder, so don't delete it.
+3. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose the unzipped folder (the one with `manifest.json` in it).
+4. Pin ApplyPilot from Chrome's puzzle-piece menu so its button is always in the toolbar. Setup opens by itself.
+
+To update later, unzip the new version over the same folder and click the reload arrow on ApplyPilot in `chrome://extensions`.
+
+**From the source code:**
+
 ```powershell
 cd apply-pilot
 npm install
