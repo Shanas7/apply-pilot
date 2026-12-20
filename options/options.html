@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ApplyPilot</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body class="loading">
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand"><span class="logo" data-icon="plane" data-size="20"></span><div><b>ApplyPilot</b><small>Applies with you, not for you</small></div></div>
+
+    <div class="person">
+      <button class="person-btn" id="personBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="personMenu"></button>
+      <div class="menu" id="personMenu" role="menu" aria-label="Who is applying" hidden></div>
+    </div>
+
+    <nav class="nav" id="nav" role="tablist" aria-label="Sections">
+      <span class="nav-ink" id="navInk" aria-hidden="true"></span>
+      <button role="tab" id="tab-profile" data-tab="profile" aria-controls="profile"><span data-icon="user" data-size="18"></span><span class="lbl">Profile</span></button>
+      <button role="tab" id="tab-tailor" data-tab="tailor" aria-controls="tailor"><span data-icon="wand" data-size="18"></span><span class="lbl">Tailor resume</span></button>
+      <button role="tab" id="tab-memory" data-tab="memory" aria-controls="memory"><span data-icon="book" data-size="18"></span><span class="lbl">Answer memory</span><span class="count" id="memNav">0</span></button>
+      <button role="tab" id="tab-ledger" data-tab="ledger" aria-controls="ledger"><span data-icon="clipboard" data-size="18"></span><span class="lbl">History</span><span class="count" id="appNav">0</span></button>
+      <button role="tab" id="tab-settings" data-tab="settings" aria-controls="settings"><span data-icon="sliders" data-size="18"></span><span class="lbl">Settings</span></button>
+    </nav>
+
+    <button class="meter" id="meter" type="button" aria-label="Profile completeness">
+      <span class="ring">
+        <svg width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
+          <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+          <circle class="track" cx="25" cy="25" r="21" fill="none" stroke-width="5"/>
+          <circle class="val" id="ringVal" cx="25" cy="25" r="21" fill="none" stroke-width="5" stroke-dasharray="131.95" stroke-dashoffset="131.95"/>
+        </svg>
+        <b id="ringPct">0%</b>
+      </span>
+      <span class="mt"><b>Profile strength</b><span id="ringHint">Add details to help the AI</span></span>
+    </button>
+
+    <p class="side-foot"><span data-icon="lock" data-size="14"></span>Everything stays in this browser.</p>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div><h1 id="title">Your profile</h1><p id="subtitle"></p></div>
+      <span class="savepill" id="savePill" role="status" aria-live="polite"></span>
+    </header>
+
+    <section id="profile" class="sec" role="tabpanel" aria-labelledby="tab-profile">
+      <div class="card complete" id="complete" style="--i:0"></div>
+      <div class="card" style="--i:1">
+        <div class="card-h"><span class="ic" data-icon="file-text" data-size="19"></span><div class="grow"><h2>Resume</h2><p>Attached to resume upload boxes on application forms.</p></div></div>
+        <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="resumeStatus">
+          <span class="ic" id="dropIc" data-icon="upload" data-size="22"></span>
+          <span><b id="dropTitle">Drop your resume PDF here</b><span class="t" id="dropSub">or click to choose a file</span></span>
+          <input type="file" id="resume" accept="application/pdf" hidden>
+        </div>
+        <div class="res-actions">
+          <button class="btn ai" id="extract" type="button"><span data-icon="sparkle"></span><span class="lbl">Fill empty boxes with AI</span></button>
+          <button class="btn ghost" id="removeResume" type="button" hidden><span data-icon="trash"></span>Remove</button>
+          <p class="hint" id="resumeStatus"></p>
+        </div>
+      </div>
+      <form id="profileForm" autocomplete="off" novalidate></form>
+    </section>
+
+    <section id="tailor" class="sec" role="tabpanel" aria-labelledby="tab-tailor"><div id="tailorBody"></div></section>
+
+    <section id="memory" class="sec" role="tabpanel" aria-labelledby="tab-memory">
+      <div class="toolbar">
+        <div class="search"><span data-icon="search"></span><input type="search" id="memSearch" placeholder="Search questions and answers" aria-label="Search answer memory"></div>
+        <span class="count-label" id="memCount"></span>
+      </div>
+      <div id="memList"></div>
+    </section>
+
+    <section id="ledger" class="sec" role="tabpanel" aria-labelledby="tab-ledger">
+      <div class="stats" id="stats"></div>
+      <div class="toolbar">
+        <div class="search"><span data-icon="search"></span><input type="search" id="appSearch" placeholder="Search by job, company, site or notes" aria-label="Search applications"></div>
+        <button class="btn primary" id="addAppBtn" type="button" aria-expanded="false" aria-controls="addApp"><span data-icon="plus"></span>Add application</button>
+        <button class="btn ghost" id="exportCsv" type="button" title="Download as a spreadsheet (CSV)"><span data-icon="download"></span>CSV</button>
+        <button class="btn ghost" id="exportLedger" type="button" title="Download everything as JSON"><span data-icon="download"></span>JSON</button>
+      </div>
+      <div class="fchips" id="appFilters" role="group" aria-label="Show applications by status"></div>
+      <div id="addApp"></div>
+      <div id="appList"></div>
+    </section>
+
+    <section id="settings" class="sec" role="tabpanel" aria-labelledby="tab-settings">
+      <div class="card" style="--i:0">
+        <div class="card-h"><span class="ic ai" data-icon="sparkle" data-size="19"></span><div class="grow"><h2>AI helper</h2><p>Writes answers to open questions, reads job posts and suggests resume edits, using only facts from your profile. Free options are marked.</p></div><span class="status" id="keyBadge"><span class="dot"></span><span>Not set up</span></span></div>
+        <div class="field"><span class="lbl" id="provLbl">AI service</span><div class="prov" id="provider" role="radiogroup" aria-labelledby="provLbl"></div></div>
+        <p class="hint prov-note" id="provNote"></p>
+        <div class="field" id="keyField" style="margin-top:16px">
+          <label for="apiKey" id="keyLbl">API key</label>
+          <div class="pw"><input type="password" id="apiKey" autocomplete="off" spellcheck="false"><button class="icon-btn" id="eye" type="button" aria-label="Show key" title="Show key"><span data-icon="eye"></span></button></div>
+          <p class="hint" id="keyHint"></p>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="model">Model</label><input id="model" list="models" spellcheck="false"><datalist id="models"></datalist><p class="hint" id="modelHint"></p></div>
+          <div class="field" id="effortField"><span class="lbl" id="effortLbl">Effort</span>
+            <div class="seg" id="effort" role="radiogroup" aria-labelledby="effortLbl"><span class="seg-ink" aria-hidden="true"></span><button type="button" role="radio" data-v="low">Low</button><button type="button" role="radio" data-v="medium">Medium</button><button type="button" role="radio" data-v="high">High</button></div>
+          </div>
+        </div>
+        <p class="hint" id="checkStatus" role="status" style="margin-top:12px"></p>
+        <div class="actions"><button class="btn ghost" id="checkKey" type="button"><span data-icon="refresh"></span>Check and load models</button><button class="btn primary" id="saveSettings" type="button"><span data-icon="check"></span>Save settings</button></div>
+      </div>
+      <div class="card" style="--i:1">
+        <div class="card-h"><span class="ic" data-icon="download" data-size="19"></span><div class="grow"><h2>Backup</h2><p>Your profile, saved answers and applications. Never includes your API key.</p></div></div>
+        <div class="actions" style="justify-content:flex-start;margin-top:0">
+          <button class="btn ghost" id="exportAll" type="button"><span data-icon="download"></span>Export everything</button>
+          <label class="btn ghost" for="importAll"><span data-icon="upload"></span>Import a backup</label>
+          <input type="file" id="importAll" accept="application/json" hidden>
+        </div>
+      </div>
+      <div class="card danger" id="dangerCard" style="--i:2">
+        <div class="card-h"><span class="ic bad" data-icon="users" data-size="19"></span><div class="grow"><h2>People</h2><p id="peopleNote">Add more people from the switcher at the top of the sidebar.</p></div></div>
+        <div class="actions" style="justify-content:flex-start;margin-top:0">
+          <button class="btn danger" id="removePerson" type="button"><span data-icon="trash"></span><span id="removeLabel">Remove this person</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="setup" class="onboard">
+  <div class="ob-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="ob-card" id="obCard" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+    <div class="ob-head"><span class="logo sm" data-icon="plane" data-size="16"></span><b>ApplyPilot setup</b><span class="ob-count" id="stepNo"></span></div>
+    <div class="ob-progress" aria-hidden="true"><i id="obFill"></i></div>
+    <ol class="ob-dots" id="stepBar" aria-hidden="true"></ol>
+    <div class="ob-stage"><div class="ob-step" id="stepCard"></div></div>
+    <div class="ob-err" id="stepErr" role="alert"></div>
+    <div class="ob-foot">
+      <div class="ob-left"><button class="btn ghost" id="back" type="button"><span data-icon="arrow-left"></span>Back</button><button class="btn ghost" id="cancelSetup" type="button" hidden>Cancel</button></div>
+      <button class="btn primary lg" id="next" type="button"><span class="lbl">Next</span><span data-icon="arrow-right"></span></button>
+    </div>
+    <p class="ob-note"><span data-icon="lock" data-size="13"></span>Saved in this browser only, as you go. You can change anything later.</p>
+  </div>
+</div>
+
+<script src="../content/shared.js"></script>
+<script src="../content/ui.js"></script>
+<script src="../content/jobmatch.js"></script>
+<script src="pdf.js"></script>
+<script src="options.js"></script>
+<script src="tailor.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>

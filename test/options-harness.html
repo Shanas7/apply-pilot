@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ApplyPilot options (test harness)</title>
+<!-- Loads the real options page with an in-memory chrome.* stub, so the first-run setup and
+     person switching can be tested without installing the extension.
+     Add ?legacy to start with data saved before people existed, or ?tailor for a set-up person
+     with a resume, a captured job and some applications (made-up data; Claude replies are canned).
+     Add &live as well to send Claude calls to test/ai-proxy.mjs (real, billed calls) and share the
+     job, tailored resumes and history with test/live-inject.js on a live job page. -->
+</head>
+<body>
+<script>
+  const RESUME = `Asha Verma
+asha.verma@example.com · +91 98765 43210 · Bengaluru, India · linkedin.com/in/asha-verma-example
+
+Summary
+M.Tech student in AI for healthcare. I build ML models for medical images and LLM tools for clinical text.
+
+Experience
+GenAI Intern, Example Health Labs   Jan 2025 – Present
+- Built a text-to-SQL assistant with LLMs that raised query accuracy from 70% to 90%.
+- Fine-tuned MONAI models for knee MRI segmentation.
+- Deployed models on AWS SageMaker with Lambda triggers.
+
+Projects
+- Chest X-ray classifier in PyTorch with Grad-CAM explanations.
+
+Skills: Python, SQL, PyTorch, AWS SageMaker, Lambda, MONAI
+
+Education
+M.Tech, Artificial Intelligence, Example Institute of Technology   2024 – 2026`;
+  const JD = `Northwind Analytics is hiring a Data Scientist to build machine learning models for healthcare clients.
+
+What you'll do:
+- Build and deploy ML models that read medical images and clinical notes
+- Work with doctors and engineers to ship models to production
+- Write clean, tested Python
+
+Requirements:
+- 2+ years of experience with Python and SQL
+- Experience with PyTorch or scikit-learn
+- Experience deploying models on AWS (SageMaker, Lambda)
+- Experience with Docker and Kubernetes
+- Familiarity with LLMs and retrieval-augmented generation (RAG)
+
+Nice to have:
+- Medical imaging experience (MONAI is a plus)
+- FHIR or HL7
+
+Benefits:
+- Health insurance and a learning budget
+
+Salary: ₹18-26 LPA. Hybrid, Bengaluru.`;
+  const day = 86400000, now = Date.now();
+  const app = (d, title, company, extra = {}) => ({ at: now - d * day, pageUrl: `https://jobs.example.com/${company.toLowerCase().replace(/\W+/g, "-")}/apply`, job: { title, company, url: `https://jobs.example.com/${company.toLowerCase().replace(/\W+/g, "-")}`, description: "Made-up job post for testing." }, answers: [{ q: "First name", a: "Asha", source: "profile" }, { q: "Why do you want this job?", a: "I build ML models for medical images.", source: "ai" }], fit: { strengths: ["Python"], gaps: [] }, ...extra });
+  const SEED = {
+    tailor: {
+      people: [{ id: "p1", name: "Asha Verma", setupDone: true }], activePerson: "p1",
+      settings: { apiKey: "sk-ant-test-not-a-real-key", effort: "medium" },
+      "profile:p1": { firstName: "Asha", lastName: "Verma", email: "asha.verma@example.com", phone: "9876543210", phoneCountryCode: "+91", city: "Bengaluru", country: "India", currentTitle: "GenAI Intern", yearsExperience: "1", skills: "Python, SQL, PyTorch, scikit-learn, AWS SageMaker, Lambda, MONAI, Docker, FastAPI, LLMs", summary: "M.Tech student in AI for healthcare.", resumeText: RESUME },
+      "memory:p1": [],
+      // Made-up history: new-style entries (id, status, events, match, resume) and two old-style ones without them.
+      "ledger:p1": [
+        app(0.1, "ML Engineer", "Contoso Health", { id: "a1", site: "jobs.example.com", status: "applied", events: [{ status: "applied", at: now - 0.1 * day }],
+          match: { score: 78, found: ["Python", "PyTorch", "AWS", "SageMaker", "Docker"], missing: ["Kubernetes", "Airflow"], ai: true },
+          resume: { tailored: true, name: "Asha_Verma_Resume.pdf", id: "v1" }, summary: "ML Engineer shipping imaging models for Contoso's hospital partners." }),
+        app(1.2, "Data Analyst", "Fabrikam", { id: "a2", site: "boards.example.com", status: "interview", events: [{ status: "applied", at: now - 1.2 * day }, { status: "interview", at: now - 0.4 * day }],
+          match: { score: 52, found: ["SQL", "Python"], missing: ["Tableau", "dbt", "Looker"], ai: false }, resume: { tailored: false, name: "Asha_Verma_Resume.pdf" }, notes: "Phone screen with the hiring manager on Monday." }),
+        app(4, "AI Research Intern", "Tailspin Labs"),
+        app(13, "Junior Data Scientist", "Wingtip Analytics", { status: "rejected" }),
+        app(40, "Python Developer", "Litware"),
+      ],
+      activeJob: { id: "", title: "Data Scientist", company: "Northwind Analytics", location: "Bengaluru, India (Hybrid)", description: JD, url: "https://jobs.example.com/northwind/data-scientist", source: "page", capturedAt: now },
+    },
+    legacy: { profile: { firstName: "Asha", lastName: "Verma", email: "asha@example.com" }, memory: [{ q: "How did you hear about us?", a: "LinkedIn", updatedAt: 1, from: "you" }] },
+  };
+  const store = JSON.parse(JSON.stringify(location.search.includes("legacy") ? SEED.legacy : location.search.includes("tailor") ? SEED.tailor : {}));
+  const LIVE = /[?&]live\b/.test(location.search), HELPER = "http://127.0.0.1:8787";
+  const SHARED = ["activeJob", "jobInfo", "tailor:p1", "ledger:p1"];
+  // In live mode the helper says which AI service it holds the real key for; the page shows that service.
+  const info = LIVE ? fetch(HELPER + "/info").then((r) => r.json()).then((i) => {
+    store.settings = { provider: i.provider, keys: { [i.provider]: "held-by-test-ai-proxy" }, models: i.model ? { [i.provider]: i.model } : {}, effort: "medium" };
+  }).catch(() => {}) : Promise.resolve();
+  const post = (path, body) => fetch(HELPER + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  window.__store = store;
+  window.__messages = [];
+  const listeners = [];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const K = (term, importance = "must", category = "tool", variants = []) => ({ term, variants, importance, category });
+  const CANNED = {
+    AP_AI_JOB: { ok: true, source: "ai", summary: {
+      one_line: "Data Scientist at Northwind Analytics, building ML models on medical images and clinical notes for healthcare clients.",
+      what_you_do: ["Build and deploy ML models for medical images and clinical notes", "Ship models to production with doctors and engineers", "Write clean, tested Python"],
+      must_have: ["2+ years of Python and SQL", "PyTorch or scikit-learn", "Deploying models on AWS (SageMaker, Lambda)", "Docker and Kubernetes", "LLMs and RAG"],
+      nice_to_have: ["Medical imaging (MONAI)", "FHIR or HL7"], seniority: "Mid-level · 2+ years", work_mode: "Hybrid · Bengaluru", salary: "₹18-26 LPA", watch_outs: [] },
+      keywords: [K("Python"), K("SQL"), K("PyTorch"), K("scikit-learn", "must", "tool", ["sklearn"]), K("AWS"), K("SageMaker"), K("Lambda"), K("Docker"), K("Kubernetes", "must", "tool", ["K8s"]),
+        K("LLM", "must", "skill", ["large language model"]), K("RAG", "must", "skill", ["retrieval-augmented generation"]), K("machine learning", "must", "skill", ["ML"]), K("healthcare", "must", "domain"),
+        K("clinical notes", "must", "domain"), K("medical imaging", "nice", "domain"), K("MONAI", "nice"), K("FHIR", "nice", "domain"), K("HL7", "nice", "domain")] },
+    AP_AI_TAILOR: { ok: true, edits: [
+      { id: "ai-t-0", section: "Summary", original: "M.Tech student in AI for healthcare. I build ML models for medical images and LLM tools for clinical text.", replacement: "M.Tech student in AI for healthcare. I build machine learning models for medical imaging and LLM tools for clinical notes.", keywords: ["machine learning", "medical imaging", "clinical notes"], reason: "Uses the job's own words for work you already describe.", evidence: ["I build ML models for medical images and LLM tools for clinical text"] },
+      { id: "ai-t-1", section: "Experience", original: "- Deployed models on AWS SageMaker with Lambda triggers.", replacement: "- Deployed PyTorch models to production on AWS SageMaker with Lambda triggers, packaged with Docker.", keywords: ["Docker"], reason: "The job asks for AWS deployment and Docker, and your profile lists Docker.", evidence: ["Docker", "Deployed models on AWS SageMaker with Lambda triggers"] },
+      { id: "ai-t-2", section: "Experience", original: "- Built a text-to-SQL assistant with LLMs that raised query accuracy from 70% to 90%.", replacement: "- Built a text-to-SQL assistant with LLMs and retrieval-augmented generation (RAG) on Kubernetes that raised query accuracy from 70% to 92%.", keywords: ["RAG"], reason: "Mentions RAG, which the job asks for.", evidence: ["text-to-SQL assistant with LLMs"] },
+      { id: "ai-t-3", section: "Skills", original: "Skills: Python, SQL, PyTorch, AWS SageMaker, Lambda, MONAI", replacement: "Skills: Python, SQL, PyTorch, scikit-learn, AWS SageMaker, Lambda, MONAI, Docker", keywords: ["scikit-learn", "Docker"], reason: "Your profile lists these and the job asks for them.", evidence: ["scikit-learn", "Docker"] },
+      { id: "ai-t-4", section: "Projects", original: "- Chest X-ray classifier with Grad-CAM.", replacement: "- Chest X-ray classifier in PyTorch with Grad-CAM.", keywords: [], reason: "Shows a passage that isn't in the resume.", evidence: [] },
+    ], skipped: [{ keyword: "FHIR", reason: "Your profile doesn't mention FHIR." }, { keyword: "HL7", reason: "Your profile doesn't mention HL7." }] },
+  };
+  window.chrome = {
+    storage: {
+      local: {
+        get: async (k) => {
+          if ([].concat(k).includes("settings")) await info;
+          const want = LIVE ? [].concat(k).filter((x) => SHARED.includes(x)) : [];
+          if (want.length) { try { Object.assign(store, await (await fetch(HELPER + "/kv?keys=" + want.map(encodeURIComponent).join(","))).json()); } catch {} }
+          const o = {}; [].concat(k).forEach((x) => { if (store[x] !== undefined) o[x] = JSON.parse(JSON.stringify(store[x])); }); return o;
+        },
+        set: async (o) => {
+          const ch = {};
+          for (const [k, v] of Object.entries(o)) ch[k] = { oldValue: store[k], newValue: JSON.parse(JSON.stringify(v)) };
+          Object.assign(store, JSON.parse(JSON.stringify(o)));
+          const share = {}; if (LIVE) for (const k of Object.keys(o)) if (SHARED.includes(k)) share[k] = o[k];
+          if (Object.keys(share).length) await post("/kv", share).catch(() => {});
+          setTimeout(() => listeners.forEach((f) => f(ch, "local")));
+        },
+        remove: async (k) => [].concat(k).forEach((x) => delete store[x]),
+      },
+      onChanged: { addListener: (f) => listeners.push(f) },
+    },
+    runtime: { onMessage: { addListener() {} }, sendMessage: async (msg) => {
+      __messages.push(msg.type);
+      if (LIVE && /^AP_AI_/.test(msg.type)) {
+        const id = store.activePerson || "p1";
+        try { return await (await post("/msg", { msg, profile: store["profile:" + id] })).json(); }
+        catch (e) { return { ok: false, error: "Test helper not running (node test/ai-proxy.mjs): " + e.message }; }
+      }
+      if (msg.type === "AP_AI_PARSE_RESUME") return { ok: true, firstName: "Ravi", lastName: "Kumar", email: "ravi.kumar@example.com", phone: "9123456780", phoneCountryCode: "+91", city: "Chennai", country: "India", yearsExperience: "3", skills: "Java, Spring, SQL", school: "Example University", summary: "", resumeText: "Backend engineer. Java, Spring, SQL." };
+      if (CANNED[msg.type]) { await wait(window.__aiDelay == null ? 1200 : window.__aiDelay); return JSON.parse(JSON.stringify(CANNED[msg.type])); }
+      return { ok: false, error: "not stubbed" };
+    } },
+  };
+
+  (async () => {
+    const html = await (await fetch("../options/options.html", { cache: "reload" })).text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    for (const l of doc.head.querySelectorAll("link[rel=stylesheet]")) l.href = "../options/" + l.getAttribute("href") + "?t=" + Date.now();
+    document.head.append(...doc.head.querySelectorAll("style, link[rel=stylesheet], meta[name=viewport]"));
+    document.body.className = doc.body.className;
+    document.body.append(...[...doc.body.children].filter((n) => n.tagName !== "SCRIPT"));
+    for (const src of ["../content/shared.js", "../content/ui.js", "../content/jobmatch.js", "../options/pdf.js", "../options/options.js", "../options/tailor.js", "../options/setup.js"]) {
+      await new Promise((res, rej) => { const s = document.createElement("script"); s.src = src + "?t=" + Date.now(); s.onload = res; s.onerror = rej; document.body.append(s); });
+    }
+    window.__ready = true;
+  })();
+</script>
+</body>
+</html>

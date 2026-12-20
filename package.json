@@ -1,0 +1,16 @@
+{
+  "name": "apply-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/background.js --bundle --format=esm --platform=browser --target=chrome120 --outfile=dist/background.js",
+    "watch": "npm run build -- --watch",
+    "test": "node --test test/shared.test.cjs test/storage.test.cjs test/jobmatch.test.cjs test/ai.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

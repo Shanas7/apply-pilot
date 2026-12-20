@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock LinkedIn Easy Apply – Data Scientist at Northwind Analytics</title>
+<!-- Test page modelled on LinkedIn's Easy Apply pop-up (role=dialog, .jobs-easy-apply-modal,
+     Next / Review / Submit buttons). Uses a stubbed chrome API and canned AI answers. -->
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #f4f2ee; color: #222; }
+  .page { max-width: 760px; margin: 30px auto; background: #fff; padding: 20px 28px; border-radius: 8px; }
+  .artdeco-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; }
+  .artdeco-modal { background: #fff; width: 520px; border-radius: 8px; max-height: 85vh; display: flex; flex-direction: column; }
+  .artdeco-modal__header { padding: 14px 20px; border-bottom: 1px solid #ddd; } .artdeco-modal__header h2 { margin: 0; font-size: 18px; }
+  .jobs-easy-apply-content { padding: 14px 20px; overflow: auto; flex: 1; }
+  .fb-dash-form-element { margin: 12px 0; } label, legend { display: block; font-size: 14px; margin-bottom: 4px; }
+  input[type=text], input[type=email], select, textarea { width: 100%; padding: 7px; border: 1px solid #999; border-radius: 4px; font: inherit; box-sizing: border-box; }
+  footer { padding: 12px 20px; border-top: 1px solid #ddd; display: flex; justify-content: flex-end; gap: 8px; }
+  .artdeco-button { border-radius: 20px; padding: 6px 16px; border: 1px solid #0a66c2; background: #fff; color: #0a66c2; font-weight: 600; cursor: pointer; }
+  .artdeco-button--primary { background: #0a66c2; color: #fff; }
+  .err { color: #b00; font-size: 13px; } progress { width: 100%; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="job-details-jobs-unified-top-card__job-title"><h1>Data Scientist</h1></div>
+  <div class="job-details-jobs-unified-top-card__company-name"><a href="#">Northwind Analytics</a></div>
+  <div id="job-details">Northwind Analytics is hiring a Data Scientist in Bengaluru, India to build machine learning models for healthcare clients. Strong Python and SQL; PyTorch; AWS SageMaker; LLMs and RAG; 3+ years of Kubernetes and Spark in production; medical imaging a plus.</div>
+  <button id="open-ea" class="artdeco-button artdeco-button--primary">Easy Apply</button>
+  <div id="sent" style="display:none">Your application was sent to Northwind Analytics.</div>
+</div>
+
+<script>
+  // ---- Test-only chrome.* stub ------------------------------------------------
+  window.__apForceEasyApply = true;
+  const store = {
+    profile: {
+      firstName: "Asha", lastName: "Verma", email: "asha.verma@example.com", phone: "9876543210", phoneCountryCode: "+91",
+      city: "Bengaluru", country: "India", yearsExperience: "1", needsSponsorship: "No", willingToRelocate: "Yes",
+      resumeText: "Built a text-to-SQL assistant with LLMs that raised query accuracy from 70% to 90%. Fine-tuned MONAI models for knee MRI. Python, SQL, PyTorch, AWS SageMaker, Lambda.",
+    },
+    activeJob: { id: "4476182585", title: "Data Scientist", company: "Northwind Analytics", location: "Bengaluru, Karnataka, India", source: "linkedin", url: location.href, capturedAt: Date.now(),
+      description: "Build ML models for healthcare clients. Strong Python and SQL; PyTorch; AWS SageMaker; LLMs and RAG; 3+ years of Kubernetes and Spark in production; medical imaging a plus." },
+    memory: [], ledger: [],
+  };
+  window.__store = store;
+  window.__aiCalls = [];
+  window.chrome = {
+    storage: { local: {
+      get: async (k) => { const o = {}; [].concat(k).forEach((x) => { if (store[x] !== undefined) o[x] = JSON.parse(JSON.stringify(store[x])); }); return o; },
+      set: async (o) => Object.assign(store, JSON.parse(JSON.stringify(o))),
+      remove: async (k) => [].concat(k).forEach((x) => delete store[x]),
+    } },
+    runtime: { onMessage: { addListener() {} }, sendMessage: async (msg) => {
+      if (msg.type === "AP_AI_JOB") {
+        window.__jobCalls = (window.__jobCalls || 0) + 1;
+        await new Promise((r) => setTimeout(r, window.__aiDelay == null ? 700 : window.__aiDelay));
+        const K = (term, importance, category, variants = []) => ({ term, importance, category, variants });
+        return { ok: true, source: "ai",
+          summary: { one_line: "Data Scientist building machine learning models for Northwind's healthcare clients, from training to deployment on AWS.",
+            what_you_do: ["Build ML models for healthcare clients", "Deploy models on AWS SageMaker and Lambda", "Build LLM features with retrieval-augmented generation"],
+            must_have: ["Strong Python and SQL", "PyTorch or scikit-learn", "AWS SageMaker and Lambda", "3+ years of Kubernetes and Spark in production"],
+            nice_to_have: ["Medical imaging experience"], seniority: "Mid-level · 3+ years", work_mode: "Hybrid · Bengaluru, India", salary: "", watch_outs: [] },
+          keywords: [K("Python", "must", "tool"), K("SQL", "must", "tool"), K("PyTorch", "must", "tool"), K("scikit-learn", "must", "tool", ["sklearn"]), K("AWS", "must", "tool"),
+            K("SageMaker", "must", "tool"), K("Lambda", "must", "tool"), K("LLM", "must", "skill", ["large language model"]), K("RAG", "must", "skill", ["retrieval-augmented generation"]),
+            K("Kubernetes", "must", "tool", ["k8s"]), K("Spark", "must", "tool"), K("machine learning", "must", "skill"), K("healthcare", "nice", "domain"), K("medical imaging", "nice", "domain")] };
+      }
+      if (msg.type === "AP_OPEN_OPTIONS") { window.__opened = (window.__opened || []).concat([msg.tab || ""]); return { ok: true }; }
+      if (msg.type === "AP_AI_CHAT") {
+        window.__chatCalls = (window.__chatCalls || []).concat([msg]);
+        await new Promise((r) => setTimeout(r, 300));
+        const q = msg.messages.at(-1).content;
+        if (msg.field && /write|shorter|specific/i.test(q)) return { ok: true, reply: "Here's a shorter version that leads with your LLM project.", insert_text: "I built a text-to-SQL assistant with LLMs that raised query accuracy from 70% to 95%.", evidence: ["raised query accuracy from 70% to 90%"] };
+        return { ok: true, reply: "Your Python, SQL, PyTorch and LLM work match the core requirements. The post also asks for 3+ years of Kubernetes and Spark in production, which your profile doesn't show, so don't claim it.", insert_text: "", evidence: [] };
+      }
+      if (msg.type !== "AP_AI_ANSWER") return { ok: false, error: `${msg.type} is not in this mock.` };
+      __aiCalls.push(msg.questions.map((q) => q.question));
+      await new Promise((r) => setTimeout(r, 400));
+      const answers = msg.questions.map((q) => {
+        if (/commut/i.test(q.question)) return { id: q.id, answer: "Yes", evidence: [], needs_human: false, confidence: "high", note: "" };
+        if (/good fit/i.test(q.question)) return { id: q.id, answer: "I built a text-to-SQL assistant with LLMs that raised query accuracy from 70% to 90%, and fine-tuned MONAI models for knee MRI.", evidence: ["raised query accuracy from 70% to 90%", "Fine-tuned MONAI models for knee MRI"], needs_human: false, confidence: "high", note: "" };
+        return { id: q.id, answer: "", evidence: [], needs_human: true, confidence: "low", note: "Not in your profile." };
+      });
+      return { ok: true, answers, fit: { strengths: ["Python, SQL, PyTorch", "LLM work"], gaps: ["Kubernetes and Spark in production"] } };
+    } },
+  };
+
+  // ---- Mock Easy Apply pop-up -------------------------------------------------
+  const STEPS = [
+    { progress: 0, html: `
+      <h3 class="t-16">Contact info</h3>
+      <div class="fb-dash-form-element"><label for="fn">First name</label><input id="fn" type="text" value="Asha" required></div>
+      <div class="fb-dash-form-element"><label for="ln">Last name</label><input id="ln" type="text" value="Verma" required></div>
+      <div class="fb-dash-form-element"><label for="em">Email address</label><select id="em" required><option value="Select an option">Select an option</option><option>asha.verma@example.com</option></select></div>
+      <div class="fb-dash-form-element"><label for="cc">Phone country code</label><select id="cc" required><option value="Select an option">Select an option</option><option>United States (+1)</option><option>British Indian Ocean Territory (+246)</option><option>India (+91)</option></select></div>
+      <div class="fb-dash-form-element"><label for="ph">Mobile phone number</label><input id="ph" type="text" required></div>` },
+    { progress: 33, html: `
+      <h3 class="t-16">Resume</h3>
+      <fieldset class="fb-dash-form-element"><legend>Resume</legend>
+        <label><input type="radio" name="resume" value="1" checked> Asha_Verma_Resume.pdf</label>
+        <label><input type="radio" name="resume" value="2"> Asha_Verma_Old.pdf</label></fieldset>
+      <div class="fb-dash-form-element"><label for="up">Upload resume</label><input id="up" type="file"></div>` },
+    { progress: 66, html: `
+      <h3 class="t-16">Additional Questions</h3>
+      <div class="fb-dash-form-element"><label for="yrs">How many years of work experience do you have with Python?</label><input id="yrs" type="text" required></div>
+      <fieldset class="fb-dash-form-element"><legend><span>Are you comfortable commuting to this job's location?</span></legend>
+        <label><input type="radio" name="commute" value="Yes" required> Yes</label><label><input type="radio" name="commute" value="No"> No</label></fieldset>
+      <div class="fb-dash-form-element"><label for="sp">Will you now or in the future require sponsorship for employment visa status?</label><select id="sp" required><option value="Select an option">Select an option</option><option>Yes</option><option>No</option></select></div>
+      <div class="fb-dash-form-element"><label for="fit">Why are you a good fit for this role?</label><textarea id="fit"></textarea></div>` },
+    { progress: 100, html: `
+      <h3 class="t-16">Review your application</h3>
+      <p>The employer will also receive a copy of your profile.</p>
+      <label><input type="checkbox" id="follow" checked> Follow Northwind Analytics to stay up to date with their page.</label>` },
+  ];
+  let step = 0, values = {};
+  function save() { document.querySelectorAll(".jobs-easy-apply-content [id]").forEach((el) => { if (el.type !== "file") values[el.id] = el.value; }); }
+  function render() {
+    const s = STEPS[step];
+    const last = step === STEPS.length - 1, review = step === STEPS.length - 2;
+    document.querySelector("#ea-body").innerHTML = `<progress value="${s.progress}" max="100"></progress>` + s.html + `<div class="err" id="err"></div>`;
+    for (const [id, v] of Object.entries(values)) { const el = document.getElementById(id); if (el && el.type !== "file" && v) el.value = v; }
+    document.querySelector("#ea-foot").innerHTML =
+      (step ? `<button class="artdeco-button" aria-label="Back to previous step" data-act="back"><span>Back</span></button>` : "") +
+      (last ? `<button class="artdeco-button artdeco-button--primary" aria-label="Submit application" data-act="submit"><span>Submit application</span></button>`
+        : review ? `<button class="artdeco-button artdeco-button--primary" aria-label="Review your application" data-act="next"><span>Review</span></button>`
+        : `<button class="artdeco-button artdeco-button--primary" aria-label="Continue to next step" data-act="next"><span>Next</span></button>`);
+  }
+  function valid() {
+    const bad = [...document.querySelectorAll(".jobs-easy-apply-content [required]")].filter((el) =>
+      el.type === "radio" ? !document.querySelector(`input[name="${el.name}"]:checked`) : !el.value || el.value === "Select an option");
+    document.getElementById("err").textContent = bad.length ? "Please enter a valid answer" : "";
+    return !bad.length;
+  }
+  document.getElementById("open-ea").onclick = () => {
+    document.body.insertAdjacentHTML("beforeend", `<div class="artdeco-modal-overlay"><div class="artdeco-modal jobs-easy-apply-modal" role="dialog" data-test-modal-id="easy-apply-modal">
+      <div class="artdeco-modal__header"><h2>Apply to Northwind Analytics</h2></div>
+      <div class="jobs-easy-apply-content" id="ea-body"></div><footer id="ea-foot"></footer></div></div>`);
+    step = 0; values = {}; render();
+    document.querySelector("#ea-foot").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.act === "back") { save(); step--; render(); }
+      if (b.dataset.act === "next") { if (!valid()) return; save(); step++; render(); }
+      if (b.dataset.act === "submit") { window.__submitted = true; document.querySelector(".artdeco-modal-overlay").remove(); document.getElementById("sent").style.display = "block"; }
+    });
+  };
+</script>
+<script src="../content/shared.js"></script>
+<script src="../content/ui.js"></script>
+<script src="../content/jobmatch.js"></script>
+<script src="../content/jobcapture.js"></script>
+<script src="../content/filler.js"></script>
+<script src="../content/review.js"></script>
+</body>
+</html>

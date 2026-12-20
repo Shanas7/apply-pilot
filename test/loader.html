@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<!-- Test-only: hands test/live-inject.js to the page that opened this window, for live-site testing. -->
+<title>ApplyPilot test loader</title>
+<p>Sending ApplyPilot test script to the opener…</p>
+<script>
+  fetch("live-inject.js", { cache: "no-store" }).then((r) => r.text()).then((code) => {
+    window.opener.postMessage({ apLiveInject: code }, "*");
+    document.body.textContent = "Sent. You can close this window.";
+    setTimeout(() => window.close(), 500);
+  });
+</script>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock application – Data Scientist at Northwind Analytics</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 30px auto; padding: 0 20px; color: #222; }
+  .field { margin: 14px 0; } label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input[type=text], input[type=email], input[type=tel], input[type=url], select, textarea { width: 100%; padding: 8px; border: 1px solid #bbb; border-radius: 6px; font: inherit; }
+  textarea { min-height: 90px; } fieldset { border: 1px solid #ddd; border-radius: 6px; } .job-description { background: #f6f6f6; padding: 12px 16px; border-radius: 8px; }
+  #result { margin-top: 20px; padding: 10px; background: #e5f6ec; display: none; }
+  .harness { position: fixed; left: 10px; top: 10px; background: #13233f; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting","title":"Data Scientist","hiringOrganization":{"@type":"Organization","name":"Northwind Analytics"},"description":"<p>Northwind Analytics is hiring a Data Scientist to build machine learning models for healthcare clients. Strong Python and SQL; experience with PyTorch or scikit-learn. Experience deploying models on AWS (SageMaker, Lambda). Experience with LLMs and retrieval-augmented generation. 3+ years of experience with Kubernetes and Spark in production. Medical imaging experience is a plus.</p>"}</script>
+</head>
+<body>
+<div class="harness">Test harness · <button id="runAP">Run ApplyPilot</button></div>
+<h1>Data Scientist</h1>
+<p><b>Northwind Analytics</b> · Bengaluru, India (Hybrid)</p>
+<div class="job-description">
+  <p>Northwind Analytics is hiring a Data Scientist to build machine learning models for healthcare clients.</p>
+  <ul>
+    <li>Strong Python and SQL; experience with PyTorch or scikit-learn</li>
+    <li>Experience deploying models on AWS (SageMaker, Lambda)</li>
+    <li>Experience with LLMs and retrieval-augmented generation</li>
+    <li>3+ years of experience with Kubernetes and Spark in production</li>
+    <li>Medical imaging experience is a plus</li>
+  </ul>
+</div>
+
+<form id="app" action="#" onsubmit="event.preventDefault(); document.getElementById('result').style.display='block';">
+  <div class="field"><label for="fn">First Name *</label><input id="fn" name="first_name" type="text" required></div>
+  <div class="field"><label for="ln">Last Name *</label><input id="ln" name="last_name" type="text" required></div>
+  <div class="field"><label for="em">Email *</label><input id="em" name="email" type="email" required></div>
+  <div class="field"><label for="ph">Phone *</label><input id="ph" name="phone" type="tel" required></div>
+  <div class="field"><label for="cv">Resume/CV *</label><input id="cv" name="resume" type="file" required></div>
+  <div class="field"><label for="li">LinkedIn Profile</label><input id="li" name="urls[LinkedIn]" type="url"></div>
+  <div class="field"><label for="gh">GitHub</label><input id="gh" name="urls[GitHub]" type="url"></div>
+  <div class="field"><label for="sch">School</label><input id="sch" name="school" type="text"></div>
+  <div class="field"><label for="exp">How many years of professional experience do you have? *</label>
+    <select id="exp" name="exp" required><option value="">Select...</option><option>Less than 1 year</option><option>1-2 years</option><option>3-5 years</option><option>5+ years</option></select></div>
+  <fieldset class="field"><legend>Will you now or in the future require visa sponsorship to work in India? *</legend>
+    <label><input type="radio" name="sponsor" value="yes" required> Yes</label>
+    <label><input type="radio" name="sponsor" value="no"> No</label></fieldset>
+  <div class="field"><label for="sal">Expected annual salary (INR)</label><input id="sal" name="salary" type="text"></div>
+  <div class="field"><label for="why">Why are you interested in this role at Northwind Analytics? *</label><textarea id="why" name="why" required></textarea></div>
+  <div class="field"><label for="proj">Describe a machine learning project you are proud of.</label><textarea id="proj" name="proj"></textarea></div>
+  <div class="field"><label for="k8s">Describe your production experience with Kubernetes and Spark.</label><textarea id="k8s" name="k8s"></textarea></div>
+  <div class="field"><label for="hear">How did you hear about us? *</label><input id="hear" name="hear" type="text" required></div>
+  <div class="field"><label><input type="checkbox" name="consent" required> I certify that the information provided is true and complete. *</label></div>
+  <button type="submit">Submit application</button>
+</form>
+<div id="result">Form submitted.</div>
+
+<!-- Test-only chrome.* stub: seeded storage and a canned AI response, so no API key is needed. -->
+<script>
+  const store = {
+    profile: {
+      firstName: "Asha", lastName: "Verma", email: "asha.verma@example.com", phone: "9876543210", phoneCountryCode: "+91",
+      linkedin: "https://linkedin.com/in/asha-verma-example", github: "https://github.com/asha-example",
+      school: "Example Institute of Technology", yearsExperience: "1", needsSponsorship: "No",
+      resumeText: "Built a text-to-SQL assistant with LLMs that raised query accuracy from 70% to 90%. Fine-tuned MONAI models for knee MRI. Python, SQL, PyTorch, AWS SageMaker, Lambda.",
+      skills: "Python, SQL, PyTorch, scikit-learn, Docker, AWS SageMaker, Lambda, MONAI",
+      resumeFile: { name: "Asha_Verma_Resume.pdf", type: "application/pdf", dataBase64: btoa("%PDF-1.4 test") },
+    },
+    memory: [{ q: "How did you hear about this job?", a: "LinkedIn", updatedAt: Date.now(), from: "you" }],
+    ledger: [{ at: Date.now() - 86400000 * 20, pageUrl: "https://example.com/apply", job: { title: "ML Engineer", company: "Contoso" }, answers: [{ q: "Expected annual salary (INR)", a: "12 LPA", ruleKey: "expectedSalary" }] }],
+  };
+  // ?tailored: a resume tailored for this job was saved in Tailor resume, and an API key is set (messages stay canned).
+  if (/[?&]tailored\b/.test(location.search)) {
+    store.settings = { apiKey: "sk-ant-test-not-a-real-key" };
+    store.tailor = { drafts: {}, versions: [{ id: "v-test", jobKey: "j:test", job: { title: "Data Scientist", company: "Northwind Analytics" }, name: "Asha_Verma_Resume_Northwind.pdf",
+      text: store.profile.resumeText + " Machine learning for healthcare: scikit-learn, Docker.", pdf: btoa("%PDF-1.4 tailored test"), paper: "a4", at: Date.now() - 3600000, attach: true, edits: 2, score: { before: 52, after: 66 } }] };
+  }
+  const listeners = [];
+  window.chrome = {
+    storage: { local: {
+      get: async (k) => { const ks = typeof k === "string" ? [k] : k; const o = {}; ks.forEach((x) => { if (store[x] !== undefined) o[x] = JSON.parse(JSON.stringify(store[x])); }); return o; },
+      set: async (o) => Object.assign(store, JSON.parse(JSON.stringify(o))),
+    } },
+    runtime: {
+      onMessage: { addListener: (f) => listeners.push(f) },
+      sendMessage: async (msg) => {
+      if (msg.type === "AP_AI_JOB") {
+        window.__jobCalls = (window.__jobCalls || 0) + 1;
+        await new Promise((r) => setTimeout(r, window.__aiDelay == null ? 700 : window.__aiDelay));
+        const K = (term, importance, category, variants = []) => ({ term, importance, category, variants });
+        return { ok: true, source: "ai",
+          summary: { one_line: "Data Scientist building machine learning models for Northwind's healthcare clients, from training to deployment on AWS.",
+            what_you_do: ["Build ML models for healthcare clients", "Deploy models on AWS SageMaker and Lambda", "Build LLM features with retrieval-augmented generation"],
+            must_have: ["Strong Python and SQL", "PyTorch or scikit-learn", "AWS SageMaker and Lambda", "3+ years of Kubernetes and Spark in production"],
+            nice_to_have: ["Medical imaging experience"], seniority: "Mid-level · 3+ years", work_mode: "Hybrid · Bengaluru, India", salary: "", watch_outs: [] },
+          keywords: [K("Python", "must", "tool"), K("SQL", "must", "tool"), K("PyTorch", "must", "tool"), K("scikit-learn", "must", "tool", ["sklearn"]), K("AWS", "must", "tool"),
+            K("SageMaker", "must", "tool"), K("Lambda", "must", "tool"), K("LLM", "must", "skill", ["large language model"]), K("RAG", "must", "skill", ["retrieval-augmented generation"]),
+            K("Kubernetes", "must", "tool", ["k8s"]), K("Spark", "must", "tool"), K("machine learning", "must", "skill"), K("healthcare", "nice", "domain"), K("medical imaging", "nice", "domain")] };
+      }
+      if (msg.type === "AP_OPEN_OPTIONS") { window.__opened = (window.__opened || []).concat([msg.tab || ""]); return { ok: true }; }
+        if (msg.type !== "AP_AI_ANSWER") return { ok: false, error: `${msg.type} is not in this mock.` };
+        await new Promise((r) => setTimeout(r, 600));
+        const byQ = (q) => msg.questions.find((x) => x.question.startsWith(q));
+        const answers = [];
+        const why = byQ("Why are you interested"), proj = byQ("Describe a machine"), k8s = byQ("Describe your production");
+        if (why) answers.push({ id: why.id, answer: "I want to apply LLM and imaging work to healthcare. I built a text-to-SQL assistant that raised query accuracy from 70% to 90%, and fine-tuned MONAI models for knee MRI.", evidence: ["raised query accuracy from 70% to 90%", "Fine-tuned MONAI models for knee MRI"], needs_human: false, confidence: "high", note: "" });
+        if (proj) answers.push({ id: proj.id, answer: "My text-to-SQL assistant served 400 analysts daily.", evidence: ["served 400 analysts daily"], needs_human: false, confidence: "medium", note: "" });
+        if (k8s) answers.push({ id: k8s.id, answer: "", evidence: [], needs_human: true, confidence: "low", note: "Your profile shows no Kubernetes or Spark experience. Don't claim it." });
+        return { ok: true, answers, fit: { strengths: ["Python, SQL, PyTorch (resume skills)", "AWS SageMaker and Lambda", "LLM work: text-to-SQL assistant", "Medical imaging: knee MRI models"], gaps: ["3+ years of Kubernetes and Spark in production"] } };
+      },
+    },
+  };
+  window.__store = store;
+</script>
+<script src="../content/shared.js"></script>
+<script src="../content/ui.js"></script>
+<script src="../content/jobmatch.js"></script>
+<script src="../content/jobcapture.js"></script>
+<script src="../content/filler.js"></script>
+<script src="../content/review.js"></script>
+<script>document.getElementById("runAP").onclick = () => AP.run();</script>
+</body>
+</html>
