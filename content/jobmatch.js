@@ -204,8 +204,9 @@
   const SALARY = /(?:₹|\$|€|£|\b(?:INR|USD|EUR|GBP|Rs\.?))\s?\d[\d,.]*\s?(?:LPA|lpa|lakhs?|million|cr|k|K|L|M)?(?:\s?(?:-|–|to)\s?(?:₹|\$|€|£|(?:INR|USD|EUR|GBP|Rs\.?)\s?)?\d[\d,.]*\s?(?:LPA|lpa|lakhs?|million|cr|k|K|L|M)?)?(?:\s?(?:\/|per|a)\s?(?:year|yr|annum|month|hour|hr))?|\b\d{1,3}(?:\.\d)?\s?(?:-|–|to)\s?\d{1,3}(?:\.\d)?\s?(?:LPA|lpa|lakhs?)\b/;
   const STOP_ACRO = new Set("US USA UK EU EEO EOE HR PTO WFH CEO CTO CFO COO CMO VP SVP OTE LPA CTC INR USD EUR GBP AM PM IST PST EST CET GMT UTC NA ASAP TBD FAQ LLC INC LTD PVT JD BA BS MS MA IT OR AND THE FOR WITH OUR YOU ALL NEW API APIS KPI KPIS OKR OKRS LINKEDIN YOUTUBE IPHONE".split(" "));
 
-  AP.quickJob = function (job) {
-    const text = String((job && job.description) || "");
+  AP.postLines = jobLines;
+  // Each line of a post with what it is: "must", "nice", "do" or "info". Benefits and company blurbs are left out.
+  AP.readPost = function (text) {
     const tagged = [];
     let sec = null;
     for (const l of jobLines(text)) {
@@ -214,6 +215,12 @@
       if (sec === "stop") continue;
       tagged.push({ l, kind: C_NICE.test(l) ? "nice" : sec || (C_MUST.test(l) ? "must" : C_DO.test(l) ? "do" : "info") });
     }
+    return tagged;
+  };
+
+  AP.quickJob = function (job) {
+    const text = String((job && job.description) || "");
+    const tagged = AP.readPost(text);
     const pick = (kind, n) => tagged.filter((x) => x.kind === kind).slice(0, n).map((x) => clip(x.l, 170));
     const lead = tagged.find((x) => /\b(hiring|looking for|seeking|join|we are|we're|you will|as an?)\b/i.test(x.l)) || tagged[0];
     const all = `${job.title || ""}\n${job.location || ""}\n${text}`;

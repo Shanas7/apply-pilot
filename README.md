@@ -21,6 +21,28 @@ A Chrome extension that fills job application forms from your profile and the jo
 - **Nothing is filled on any form until setup is finished.** Pressing the shortcut before then opens setup instead.
 - **More than one person can use ApplyPilot** in the same browser. Open the person switcher at the top of the options page's sidebar and choose **Add a person**; each person gets their own setup, profile, saved answers and application history. Switch people in that same switcher or in the review panel ("Applying as …"). The AI service and its key are shared (with Claude, so is the bill).
 
+## Should I even apply?
+
+Before you spend time on a form, ApplyPilot checks the job post and says **Worth applying**, **Maybe** or **Probably skip**, with the reasons. It uses plain rules in your browser: no AI, no key, and nothing is sent anywhere.
+
+- **On LinkedIn, and on job pages that carry `JobPosting` data,** a short message shows the result when you open the job. **See why** opens a card with every reason. On a job page without a form, Alt+Shift+F opens the same card.
+- **In the review panel,** the result is a banner above your answers when it's Maybe or Probably skip, and always at the top of the **Job** tab.
+
+What it looks for:
+
+| | Examples |
+|---|---|
+| **Scam signs** | You have to pay a fee or deposit; it asks for bank, card or OTP details (in the post or in the form's own boxes); gift cards or moving money; contact only by WhatsApp, Telegram or a personal email address; easy money, or no interview |
+| **Old or reposted** | Posted 30, 60 or 120+ days ago; marked as reposted; closed, or past its closing date; the same job you saw weeks ago under another link (ApplyPilot remembers the jobs you opened) |
+| **Must-haves you don't meet** | Years of experience, main keywords, degree, country, visa sponsorship, citizenship or clearance |
+| **Other** | You already applied; unpaid or commission only |
+
+- One serious sign (it asks for money, it's closed, it won't sponsor the visa you need) is enough for **Probably skip**. Smaller ones add up.
+- Each reason read from the post **quotes the sentence it came from**, so you can judge it yourself. What couldn't be checked, such as a missing date, is listed too.
+- It's advice. It never blocks you from applying, and no warning signs doesn't prove a job is genuine. The rules read English posts only.
+
+The scam rules raised no alarm on 1,697 public posts from 9 large companies. How many real scams they catch hasn't been measured.
+
 ## Job summary and keyword check
 
 For the job you captured (or one you paste in), ApplyPilot shows:
@@ -114,7 +136,7 @@ I don't know of other autofill tools that do these, though I can't promise nobod
 
 **The easy way (no build tools):**
 
-1. Download `ApplyPilot-v0.1.0.zip` from the [latest release](https://github.com/Shanas7/apply-pilot/releases/latest).
+1. Download `ApplyPilot-v0.2.0.zip` from the [latest release](https://github.com/Shanas7/apply-pilot/releases/latest).
 2. Unzip it to a folder you'll keep, for example `Documents\ApplyPilot`. Chrome loads the extension from that folder, so don't delete it.
 3. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose the unzipped folder (the one with `manifest.json` in it).
 4. Pin ApplyPilot from Chrome's puzzle-piece menu so its button is always in the toolbar. Setup opens by itself.
@@ -161,6 +183,8 @@ Your profile, resume, tailored resumes, memory, application history and API keys
 - `content/shared.js`: profile schema, field-classification rules, option matching and long-list shortlists, similarity, the truth guard's evidence check, the list of AI services, per-person storage
 - `content/ui.js`: icons, toasts, glow, confetti and motion helpers shared by the review panel and the options page
 - `content/jobmatch.js`: keyword matching and match score, the quick read of a job post, word diff, resume-edit checks and applying edits (no `chrome.*`, so it runs in Node too)
+- `content/jobcheck.js`: the rules behind "Should I even apply?" (no `chrome.*` in the check itself, so it runs in Node too)
+- `content/jobcard.js`: its message and card
 - `content/jobcapture.js`: LinkedIn and page job capture
 - `content/filler.js`: field discovery, React-safe writers, main flow
 - `content/review.js`: review panel (Review, Job and Assistant tabs), submit gate, learning and application history records
@@ -169,7 +193,7 @@ Your profile, resume, tailored resumes, memory, application history and API keys
 - `src/background.js`: wires `ai.mjs` to the extension with the service chosen in Settings, plus the toolbar, shortcut and context menu
 - `test/options-harness.html`: the real options page with an in-memory `chrome` stub, for testing setup and person switching. Add `?legacy` to start from data saved before people existed, or `?tailor` for a set-up person with a captured job, sample history and canned AI replies (`#tailor` or `#ledger` opens that section). Add `&live` to use the test helper below instead: real AI replies, and the job, tailored resumes and history shared with a live job page.
 - `test/mock-easy-apply.html`: a copy of LinkedIn's Easy Apply pop-up (4 steps) with the same stubs, for testing the step-by-step flow.
-- `test/mock-application.html`: a mock application form with a stubbed `chrome` API and canned AI answers, for testing without an API key. Serve the folder (e.g. `python -m http.server`) and open `/test/mock-application.html`. Add `?tailored` to have a tailored resume saved for the job.
+- `test/mock-application.html`: a mock application form with a stubbed `chrome` API and canned AI answers, for testing without an API key. Serve the folder (e.g. `python -m http.server`) and open `/test/mock-application.html`. Add `?tailored` to have a tailored resume saved for the job, or `?scam` or `?old` to see what the job check says about a bad post.
 
 ```powershell
 npm test

@@ -12,6 +12,18 @@
   .harness { position: fixed; left: 10px; top: 10px; background: #13233f; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting","title":"Data Scientist","hiringOrganization":{"@type":"Organization","name":"Northwind Analytics"},"description":"<p>Northwind Analytics is hiring a Data Scientist to build machine learning models for healthcare clients. Strong Python and SQL; experience with PyTorch or scikit-learn. Experience deploying models on AWS (SageMaker, Lambda). Experience with LLMs and retrieval-augmented generation. 3+ years of experience with Kubernetes and Spark in production. Medical imaging experience is a plus.</p>"}</script>
+<!-- ?scam and ?old change the post, to see the "Should I even apply?" check say something else. -->
+<script>
+  (() => {
+    const tag = document.querySelector("script[type='application/ld+json']"), d = JSON.parse(tag.textContent);
+    const ago = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+    d.datePosted = ago(3);
+    d.jobLocation = { "@type": "Place", address: { addressLocality: "Bengaluru", addressCountry: "India" } };
+    if (/[?&]scam\b/.test(location.search)) d.description += "<p>WhatsApp your resume to +91 90000 00000.</p><p>Selected candidates must pay a refundable security deposit of Rs. 2000 before joining.</p>";
+    if (/[?&]old\b/.test(location.search)) { d.datePosted = ago(95); d.validThrough = ago(5); }
+    tag.textContent = JSON.stringify(d);
+  })();
+</script>
 </head>
 <body>
 <div class="harness">Test harness · <button id="runAP">Run ApplyPilot</button></div>
@@ -112,6 +124,8 @@
 <script src="../content/shared.js"></script>
 <script src="../content/ui.js"></script>
 <script src="../content/jobmatch.js"></script>
+<script src="../content/jobcheck.js"></script>
+<script src="../content/jobcard.js"></script>
 <script src="../content/jobcapture.js"></script>
 <script src="../content/filler.js"></script>
 <script src="../content/review.js"></script>

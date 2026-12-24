@@ -46,7 +46,7 @@ async function runOnTab(tab) {
     await chrome.tabs.sendMessage(tab.id, { type: "AP_RUN" });
   } catch {
     // Tab was open before the extension loaded: inject, then run.
-    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["content/shared.js", "content/ui.js", "content/jobmatch.js", "content/jobcapture.js", "content/filler.js", "content/review.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["content/shared.js", "content/ui.js", "content/jobmatch.js", "content/jobcheck.js", "content/jobcard.js", "content/jobcapture.js", "content/filler.js", "content/review.js"] });
     await chrome.tabs.sendMessage(tab.id, { type: "AP_RUN" });
   }
 }

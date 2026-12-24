@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ApplyPilot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fills job applications from your profile and the job post, then waits for your review. It never submits for you.",
   "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
   "host_permissions": ["https://api.anthropic.com/*", "<all_urls>"],
@@ -17,7 +17,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/shared.js", "content/ui.js", "content/jobmatch.js", "content/jobcapture.js", "content/filler.js", "content/review.js"],
+      "js": ["content/shared.js", "content/ui.js", "content/jobmatch.js", "content/jobcheck.js", "content/jobcard.js", "content/jobcapture.js", "content/filler.js", "content/review.js"],
       "run_at": "document_idle",
       "all_frames": true
     }

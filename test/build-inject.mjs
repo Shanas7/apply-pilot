@@ -51,6 +51,6 @@ const stub = `
 })();
 `;
 
-const out = [stub, read("../content/shared.js"), read("../content/ui.js"), read("../content/jobmatch.js"), read("../content/jobcapture.js"), read("../content/filler.js"), read("../content/review.js")].join("\n;\n");
+const out = [stub, read("../content/shared.js"), read("../content/ui.js"), read("../content/jobmatch.js"), read("../content/jobcheck.js"), read("../content/jobcard.js"), read("../content/jobcapture.js"), read("../content/filler.js"), read("../content/review.js")].join("\n;\n");
 fs.writeFileSync(new URL("./live-inject.js", import.meta.url), out);
 console.log(`wrote test/live-inject.js (${out.length} chars)`);

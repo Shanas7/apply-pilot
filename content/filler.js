@@ -363,9 +363,18 @@
       return;
     }
     const modal = AP.easyApplyModal();
+    // A LinkedIn job page has no form until Easy Apply opens, only search boxes: show the check instead.
+    if (!modal && window === window.top && /(^|\.)linkedin\.com$/.test(location.hostname) && /\/jobs\//.test(location.pathname)) {
+      const job = AP.scrapeLinkedInJob();
+      if (job) { await AP.showJobCheck(job); return; }
+    }
     const entries = AP.collectFields(modal || document);
     if (!modal) {
       if (entries.length < 2 && window !== window.top) return; // let the frame that holds the form handle it
+      if (!entries.length) {
+        const job = AP.scrapePageJob();
+        if (job && AP.hasJobPosting()) { await AP.showJobCheck(job); return; }
+      }
       if (!entries.length) { AP.toast && AP.toast("No form fields found on this page.", { tone: "info" }); return; }
     }
 
@@ -452,7 +461,9 @@
       }
     }
 
+    if (AP.hideJobCheck) AP.hideJobCheck();
     const context = {
+      seen: job && !job.mismatch ? await AP.noteSeen(job).catch(() => ({})) : {},
       job, profile, profileText, ledger: store.ledger || [], aiPending: aiQueue.length, easyApply: !!modal, person: active,
       resume: version
         ? { tailored: true, id: version.id, name: version.name || "", at: version.at, text: version.text || "" }

@@ -125,6 +125,11 @@
     if (approved) B("approved", "ok", "unlock", "<b>Submit is unlocked.</b> Click the site's own Submit button when you're ready. ApplyPilot will not click it for you.");
     if (ctx.easyApply) B(`easy-${stepNo}`, "info", "layers", `<b>LinkedIn Easy Apply · step ${stepNo}.</b> ${finalStep() ? "Last step: approve here, then click LinkedIn's Submit yourself." : "Check this step, then click LinkedIn's Next. The next step fills automatically."}`);
     if (j && j.mismatch) B("mismatch", "warn", "alert", `The captured job (${esc(j.company)}) is not mentioned on this page. Check that you are applying to the right job.`);
+    const chk = !approved && jobState && jobState.check;
+    if (chk && (chk.verdict === "skip" || chk.verdict === "maybe")) {
+      const why = chk.reasons.filter((r) => r.level !== "good").slice(0, 2).map((r) => esc(r.title)).join(" · ");
+      B(`check-${chk.verdict}`, chk.verdict === "skip" ? "bad" : "warn", chk.verdict === "skip" ? "x-circle" : "alert", `<b>Should I apply? ${esc(chk.title)}.</b> ${why}. <button class="lnk why" data-fk="why">See why</button>`);
+    }
     if (dup) B("dup", "warn", "copy", `You already applied to ${esc(dup.job.company)} for “${esc(dup.job.title)}” on ${new Date(dup.at).toLocaleDateString()}.`);
     if (extra.aiError) B("aierr", "bad", "alert-circle", `AI answers failed: ${esc(extra.aiError)}`);
     if (waiting) B("pending", "ai twinkle", "sparkle", `${aiName()} is writing ${ctx.aiPending} answer(s) from your profile…<span class="dots"><i></i><i></i><i></i></span>`);
@@ -390,6 +395,9 @@
     .skel i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
     @keyframes shimmer{to{background-position:-200% 0}}
 
+    ${AP.VERDICT_CSS}
+    .banner .why{margin-left:2px;vertical-align:middle}
+
     .foot{flex:none;padding:12px;border-top:1px solid var(--line);background:var(--bg)}
     .approve{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:0;border-radius:13px;
       font-size:13.5px;font-weight:700;color:#fff;background:var(--grad);box-shadow:0 8px 20px rgba(79,70,229,.32);cursor:pointer;
@@ -544,17 +552,23 @@
     const info = ai && Array.isArray(ai.keywords) && ai.keywords.length ? ai : AP.quickJob(job);
     const resumeText = (ctx.resume && ctx.resume.text) || (ctx.profile && ctx.profile.resumeText) || "";
     const match = AP.matchKeywords(info.keywords || [], resumeText, ctx.profile || {});
-    jobState = { job, info, match, score: AP.matchScore(match) };
+    jobState = { job, info, match, score: AP.matchScore(match), check: runCheck(job, match) };
+  }
+  // "Should I even apply?" A job that isn't the one on this page gets no verdict: it would be about the wrong job.
+  function runCheck(job, match) {
+    if (!AP.checkJob || job.mismatch) return null;
+    return AP.checkJob({ job, profile: ctx.profile || {}, keywords: match, ledger: ctx.ledger || [], seen: ctx.seen || {}, fields: entries.map((e) => e.label) });
   }
   async function loadJob() {
     const token = ++jobToken;
     const job = ctx.job;
     if (!job || !AP.quickJob) { jobState = null; renderJob(); return; }
-    if (String(job.description || "").trim().length < 80) { jobState = { job, thin: true }; renderJob(); return; }
+    if (String(job.description || "").trim().length < 80) { jobState = { job, thin: true }; renderJob(); render(); return; }
     const ai = await AP.loadJobInfo(job).catch(() => null);
     if (token !== jobToken || !open) return;
     computeJob(job, ai);
     renderJob();
+    render(); // the verdict shows above the answers too
   }
   function pillHtml() {
     const st = matched();
@@ -594,6 +608,7 @@
     let ci = 0;
     const chips = (w) => match.filter((k) => k.where === w).map((k) => `<span class="kc ${w}" style="--i:${Math.min(ci++, 30)}" title="${k.importance === "nice" ? "Nice to have" : "Required"}">${k.importance === "nice" ? "" : I("star", 11)}${esc(k.term)}</span>`).join("");
     return `${head}
+      ${st.check ? AP.verdictHtml(st.check) : ""}
       <div class="mcard m-${t}">
         <div class="ring" role="img" aria-label="${score}% keyword match"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tr" cx="18" cy="18" r="15.5"/><circle class="fg" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:${100 - score}"/></svg><b>${score}<small>%</small></b></div>
         <div class="mtxt"><b>${WORD[t]}</b><span>${n.resume} of ${match.length} job keywords are in your resume${n.profile ? `, and ${n.profile} more in your profile` : ""}.</span></div>
@@ -766,7 +781,7 @@
       else if (is("f")) { filter = t.dataset.f; render(); }
       else if (is("chat-btn")) setView("chat");
       else if (is("review-tab")) setView("review");
-      else if (is("job-tab") || is("mp")) setView("job");
+      else if (is("job-tab") || is("mp") || is("why")) setView("job");
       else if (t.dataset && t.dataset.ja) jobAction(t.dataset.ja);
       else if (is("send")) sendChat();
       else if (t.closest && t.closest(".quick button")) sendChat(t.closest(".quick button").dataset.q);
@@ -887,6 +902,7 @@
       answers, fit: extra.fit || null,
       // How your resume matched the job when you applied, and which resume went with it.
       match: st ? { score: st.score, found: terms((k) => k.where === "resume"), missing: terms((k) => k.where !== "resume"), ai: st.info.source === "ai" } : null,
+      check: st && st.check ? st.check.verdict : null,
       summary: st && st.info.summary ? String(st.info.summary.one_line || "").slice(0, 300) : "",
       resume: ctx.resume ? { tailored: !!ctx.resume.tailored, name: ctx.resume.name || "", id: ctx.resume.id || null } : null,
     });
@@ -942,13 +958,17 @@
       render();
       renderChat();
       if (!jobState || !AP.sameJob(jobState.job, ctx.job)) loadJob();
-      else renderJob();
+      else {
+        // The new step's boxes may ask for something the check should know about, like bank details.
+        if (jobState.match) { jobState.check = runCheck(jobState.job, jobState.match); render(); }
+        renderJob();
+      }
     },
     close: () => close(),
     hasSubmit: (root) => hasSubmit(root),
     update(patch) { if (patch.fit && extra.fit && !patch.fit.strengths.length) delete patch.fit; Object.assign(extra, patch); render(); },
     _chat: () => ({ chatLog, chatField: chatField && chatField.label, busy: chatBusy }),
     _state: () => ({ entries, approved, easy: !!ctx.easyApply, stepNo, history, blockers: blockers().map((e) => e.label) }),
-    _job: () => (jobState ? { score: jobState.score, thin: !!jobState.thin, source: jobState.info && jobState.info.source, busy: jobBusy, where: jobState.match && jobState.match.map((k) => `${k.term}:${k.where}`) } : null),
+    _job: () => (jobState ? { score: jobState.score, thin: !!jobState.thin, source: jobState.info && jobState.info.source, busy: jobBusy, check: jobState.check, where: jobState.match && jobState.match.map((k) => `${k.term}:${k.where}`) } : null),
   };
 })();
